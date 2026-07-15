@@ -1,4 +1,4 @@
-export type SeatId = "A1" | "A2" | "A3" | "A4" | "A5";
+export type SeatId = string; // dulu union literal "A1"-"A5", sekarang general string karena udah 30 kursi
 
 export type EngagementStatus =
   | "Focused"
@@ -16,7 +16,7 @@ export interface EngagementData {
   yaw: number | null;
   engagement_score: number;
   status: EngagementStatus;
-  timestamp: string; // ISO 8601 UTC
+  timestamp: string;
 }
 
 export interface SeatSnapshot {
@@ -35,4 +35,16 @@ export interface EngagementHistoryResponse {
 
 export interface SessionStatusResponse {
   active: boolean;
+}
+
+// --- Tipe baru: hasil olahan frontend, gabungan layout + data API + freshness ---
+export type SeatDisplayKind = "no-camera" | "no-data" | "stale" | "live";
+
+export interface ResolvedSeat {
+  id: SeatId;
+  row: number;
+  col: number;
+  kind: SeatDisplayKind;
+  data: EngagementData | null;
+  secondsAgo: number | null;
 }

@@ -101,3 +101,83 @@ export function formatTimeWIB(isoUtc: string): string {
     timeZone: "Asia/Jakarta",
   });
 }
+
+import { EngagementData, ResolvedSeat, SeatSnapshot } from "@/types/engagement";
+import { SeatLayoutItem } from "@/lib/seat-layout";
+
+const FRESH_THRESHOLD_SEC = 15;
+const STALE_THRESHOLD_SEC = 60;
+
+export function getSecondsAgo(isoUtc: string): number {
+  const then = new Date(isoUtc).getTime();
+  const now = Date.now();
+  return Math.floor((now - then) / 1000);
+}
+
+export function formatSecondsAgo(seconds: number): string {
+  if (seconds < 60) return `${seconds}d lalu`;
+  const minutes = Math.floor(seconds / 60);
+  return `${minutes}mnt lalu`;
+}
+
+// Gabungin config layout kursi + response API -> 1 sumber kebenaran buat render
+export function resolveSeats(
+  layout: SeatLayoutItem[],
+  snapshots: SeatSnapshot[]
+): ResolvedSeat[] {
+  const snapshotMap = new Map(snapshots.map((s) => [s.seat, s.data]));
+
+  return layout.map((seat) => {
+    const data = snapshotMap.get(seat.id);
+
+    // Kursi ini gak ada di response API sama sekali -> belum ada kamera terpasang
+    if (data === undefined) {
+      return {
+        id: seat.id,
+        row: seat.row,
+        col: seat.col,
+        kind: "no-camera",
+        data: null,
+        secondsAgo: null,
+      };
+    }
+
+    // Ada di response, tapi data: null -> kamera baru nyala, belum pernah kirim data
+    if (data === null) {
+      return {
+        id: seat.id,
+        row: seat.row,
+        col: seat.col,
+        kind: "no-data",
+        data: null,
+        secondsAgo: null,
+      };
+    }
+
+    const secondsAgo = getSecondsAgo(data.timestamp);
+
+    if (secondsAgo > STALE_THRESHOLD_SEC) {
+      return {
+        id: seat.id,
+        row: seat.row,
+        col: seat.col,
+        kind: "stale",
+        data,
+        secondsAgo,
+      };
+    }
+
+    return {
+      id: seat.id,
+      row: seat.row,
+      col: seat.col,
+      kind: "live",
+      data,
+      secondsAgo,
+    };
+  });
+}
+
+export function isAging(secondsAgo: number): boolean {
+  return secondsAgo >= FRESH_THRESHOLD_SEC && secondsAgo <= STALE_THRESHOLD_SEC;
+}

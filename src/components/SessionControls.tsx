@@ -4,22 +4,20 @@ import { useState } from "react";
 import { startSession, stopSession } from "@/lib/api";
 
 interface SessionControlsProps {
-  initialActive: boolean;
+  active: boolean;
   onChange: (active: boolean) => void;
 }
 
 export default function SessionControls({
-  initialActive,
+  active,
   onChange,
 }: SessionControlsProps) {
-  const [active, setActive] = useState(initialActive);
   const [loading, setLoading] = useState(false);
 
   async function handleClick() {
     setLoading(true);
     try {
       const result = active ? await stopSession() : await startSession();
-      setActive(result.active);
       onChange(result.active);
     } catch (err) {
       console.error("Gagal ubah status sesi:", err);
