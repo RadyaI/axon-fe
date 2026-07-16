@@ -7,11 +7,15 @@ interface SummaryBarProps {
 }
 
 export default function SummaryBar({ seats, sessionActive }: SummaryBarProps) {
-  const focused = seats.filter((s) => s.data?.status === "Focused").length;
-  const neutral = seats.filter((s) => s.data?.status === "Neutral").length;
-  const urgent = seats.filter((s) => s.data && isUrgentStatus(s.data.status)).length;
+  // HANYA kursi live yang dihitung ke status Fokus/Netral/Perlu Perhatian
+  const liveSeats = seats.filter((s) => s.kind === "live");
+
+  const focused = liveSeats.filter((s) => s.data?.status === "Focused").length;
+  const neutral = liveSeats.filter((s) => s.data?.status === "Neutral").length;
+  const urgent = liveSeats.filter((s) => s.data && isUrgentStatus(s.data.status)).length;
+
   const disconnected = seats.filter((s) => s.kind === "stale").length;
-  const activeCameras = seats.filter((s) => s.kind !== "no-camera").length;
+  const installed = seats.filter((s) => s.kind !== "no-camera").length;
 
   return (
     <div className="w-full rounded-xl bg-slate-900 text-white px-4 sm:px-6 py-3 sm:py-4 flex items-center justify-between shadow-md flex-wrap gap-2">
@@ -44,7 +48,7 @@ export default function SummaryBar({ seats, sessionActive }: SummaryBarProps) {
       )}
 
       <div className="text-xs sm:text-sm text-slate-400">
-        {sessionActive ? `${activeCameras} Kamera Aktif` : ""}
+        {sessionActive ? `${installed} Kamera Terpasang` : ""}
       </div>
     </div>
   );
